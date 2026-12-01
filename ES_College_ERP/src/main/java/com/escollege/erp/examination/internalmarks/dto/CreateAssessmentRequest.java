@@ -9,6 +9,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 public class CreateAssessmentRequest {
+	
+	//DTO (Data Transfer Object)
 
     @NotBlank(message = "Assessment name is required")
     @Size(max = 100)

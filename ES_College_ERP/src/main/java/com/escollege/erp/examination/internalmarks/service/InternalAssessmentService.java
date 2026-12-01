@@ -1,6 +1,7 @@
 package com.escollege.erp.examination.internalmarks.service;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -9,7 +10,6 @@ import org.springframework.transaction.annotation.Transactional;
 import com.escollege.erp.examination.internalmarks.dto.CreateAssessmentRequest;
 import com.escollege.erp.examination.internalmarks.entity.InternalAssessment;
 import com.escollege.erp.examination.internalmarks.exception.ResourceNotFoundException;
-import com.escollege.erp.examination.internalmarks.exception.DuplicateResourceException;
 import com.escollege.erp.examination.internalmarks.repository.InternalAssessmentRepository;
 import com.escollege.erp.examination.internalmarks.repository.InternalMarkRepository;
 
@@ -62,7 +62,32 @@ public class InternalAssessmentService {
         return assessmentRepository.save(assessment);
     }
 
-    // 4. Update Assessment
+    // 4. Bulk Create Assessments
+    @Transactional
+    public List<InternalAssessment> createAssessmentsBulk(
+            List<CreateAssessmentRequest> requests) {
+
+        if (requests == null || requests.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Assessment list cannot be empty");
+        }
+
+        List<InternalAssessment> assessments = new ArrayList<>();
+
+        for (CreateAssessmentRequest request : requests) {
+
+            if (request == null) {
+                throw new IllegalArgumentException(
+                        "Assessment request cannot be null");
+            }
+
+            assessments.add(createAssessment(request));
+        }
+
+        return assessments;
+    }
+
+    // 5. Update Assessment
     @Transactional
     public InternalAssessment updateAssessment(
             Long id,
@@ -86,7 +111,7 @@ public class InternalAssessmentService {
         return assessmentRepository.save(assessment);
     }
 
-    // 5. Submit Assessment
+    // 6. Submit Assessment
     @Transactional
     public InternalAssessment submitAssessment(Long assessmentId) {
 
@@ -111,7 +136,7 @@ public class InternalAssessmentService {
         return assessmentRepository.save(assessment);
     }
 
-    // 6. Lock Assessment
+    // 7. Lock Assessment
     @Transactional
     public InternalAssessment lockAssessment(Long assessmentId) {
 
@@ -128,7 +153,7 @@ public class InternalAssessmentService {
         return assessmentRepository.save(assessment);
     }
 
-    // 7. Unlock Assessment
+    // 8. Unlock Assessment
     @Transactional
     public InternalAssessment unlockAssessment(Long assessmentId) {
 

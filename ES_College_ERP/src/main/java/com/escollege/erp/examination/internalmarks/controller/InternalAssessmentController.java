@@ -36,7 +36,19 @@ public class InternalAssessmentController {
                 .body(assessment);
     }
 
-    // 2. Get All Assessments
+    // 2. Bulk Create Assessments
+    @PostMapping("/bulk")
+    public ResponseEntity<List<InternalAssessment>> createAssessmentsBulk(
+            @Valid @RequestBody List<@Valid CreateAssessmentRequest> requests) {
+
+        List<InternalAssessment> assessments =
+                assessmentService.createAssessmentsBulk(requests);
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(assessments);
+    }
+
+    // 3. Get All Assessments
     @GetMapping
     public ResponseEntity<List<InternalAssessment>> getAllAssessments() {
 
@@ -44,7 +56,7 @@ public class InternalAssessmentController {
                 assessmentService.getAllAssessments());
     }
 
-    // 3. Get Assessment By ID
+    // 4. Get Assessment By ID
     @GetMapping("/{id}")
     public ResponseEntity<InternalAssessment> getAssessmentById(
             @PathVariable Long id) {
@@ -53,7 +65,7 @@ public class InternalAssessmentController {
                 assessmentService.getAssessmentById(id));
     }
 
-    // 4. Update Assessment
+    // 5. Update Assessment
     @PutMapping("/{id}")
     public ResponseEntity<InternalAssessment> updateAssessment(
             @PathVariable Long id,
@@ -65,36 +77,30 @@ public class InternalAssessmentController {
         return ResponseEntity.ok(updatedAssessment);
     }
 
-    // 5. Submit Assessment
+    // 6. Submit Assessment
     @PostMapping("/{id}/submit")
     public ResponseEntity<InternalAssessment> submitAssessment(
             @PathVariable Long id) {
 
-        InternalAssessment assessment =
-                assessmentService.submitAssessment(id);
-
-        return ResponseEntity.ok(assessment);
+        return ResponseEntity.ok(
+                assessmentService.submitAssessment(id));
     }
 
-    // 6. Lock Assessment
+    // 7. Lock Assessment
     @PostMapping("/{id}/lock")
     public ResponseEntity<InternalAssessment> lockAssessment(
             @PathVariable Long id) {
 
-        InternalAssessment assessment =
-                assessmentService.lockAssessment(id);
-
-        return ResponseEntity.ok(assessment);
+        return ResponseEntity.ok(
+                assessmentService.lockAssessment(id));
     }
 
-    // 7. Unlock Assessment
+    // 8. Unlock Assessment
     @PostMapping("/{id}/unlock")
     public ResponseEntity<InternalAssessment> unlockAssessment(
             @PathVariable Long id) {
 
-        InternalAssessment assessment =
-                assessmentService.unlockAssessment(id);
-
-        return ResponseEntity.ok(assessment);
+        return ResponseEntity.ok(
+                assessmentService.unlockAssessment(id));
     }
 }

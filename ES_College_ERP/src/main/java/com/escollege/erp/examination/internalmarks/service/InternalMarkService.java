@@ -1,4 +1,3 @@
-
 package com.escollege.erp.examination.internalmarks.service;
 
 import java.math.BigDecimal;
@@ -11,14 +10,19 @@ import org.springframework.transaction.annotation.Transactional;
 import com.escollege.erp.examination.internalmarks.dto.CreateInternalMarkRequest;
 import com.escollege.erp.examination.internalmarks.dto.InternalMarkAuditResponse;
 import com.escollege.erp.examination.internalmarks.dto.UpdateInternalMarkRequest;
+
 import com.escollege.erp.examination.internalmarks.entity.InternalAssessment;
 import com.escollege.erp.examination.internalmarks.entity.InternalMark;
 import com.escollege.erp.examination.internalmarks.entity.InternalMarkAudit;
+import com.escollege.erp.examination.internalmarks.entity.InternalStudent;
+
 import com.escollege.erp.examination.internalmarks.exception.DuplicateResourceException;
 import com.escollege.erp.examination.internalmarks.exception.ResourceNotFoundException;
+
 import com.escollege.erp.examination.internalmarks.repository.InternalAssessmentRepository;
 import com.escollege.erp.examination.internalmarks.repository.InternalMarkAuditRepository;
 import com.escollege.erp.examination.internalmarks.repository.InternalMarkRepository;
+import com.escollege.erp.examination.internalmarks.repository.InternalStudentRepository;
 
 @Service
 @Transactional(readOnly = true)
@@ -27,15 +31,18 @@ public class InternalMarkService {
     private final InternalMarkRepository internalMarkRepository;
     private final InternalAssessmentRepository assessmentRepository;
     private final InternalMarkAuditRepository auditRepository;
+    private final InternalStudentRepository studentRepository;
 
     public InternalMarkService(
             InternalMarkRepository internalMarkRepository,
             InternalAssessmentRepository assessmentRepository,
-            InternalMarkAuditRepository auditRepository) {
+            InternalMarkAuditRepository auditRepository,
+            InternalStudentRepository studentRepository) {
 
         this.internalMarkRepository = internalMarkRepository;
         this.assessmentRepository = assessmentRepository;
         this.auditRepository = auditRepository;
+        this.studentRepository = studentRepository;
     }
 
     // 1. Get All Marks
@@ -65,6 +72,10 @@ public class InternalMarkService {
     @Transactional
     public InternalMark createMark(CreateInternalMarkRequest request) {
 
+        // Check whether student exists and is active
+        validateStudent(request.getStudentId());
+
+        // Check assessment
         InternalAssessment assessment = assessmentRepository
                 .findById(request.getAssessmentId())
                 .orElseThrow(() -> new ResourceNotFoundException(
@@ -73,6 +84,7 @@ public class InternalMarkService {
 
         validateAssessmentEditable(assessment);
 
+        // Check duplicate marks
         boolean exists = internalMarkRepository
                 .existsByAssessment_IdAndStudentId(
                         request.getAssessmentId(),
@@ -115,6 +127,9 @@ public class InternalMarkService {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Internal mark not found with ID: " + markId));
 
+        // Check student status before allowing modification
+        validateStudent(existingMark.getStudentId());
+
         validateAssessmentEditable(existingMark.getAssessment());
 
         String attendance = request.getAttendanceStatus()
@@ -133,6 +148,7 @@ public class InternalMarkService {
             newMarks = null;
         }
 
+        // Create audit record
         InternalMarkAudit audit = new InternalMarkAudit();
 
         audit.setInternalMark(existingMark);
@@ -152,6 +168,7 @@ public class InternalMarkService {
 
         auditRepository.save(audit);
 
+        // Update mark
         existingMark.setMarksObtained(newMarks);
         existingMark.setAttendanceStatus(attendance);
         existingMark.setRemarks(request.getRemarks());
@@ -200,7 +217,21 @@ public class InternalMarkService {
         }).toList();
     }
 
-    // 8. Validate Assessment Status
+    // 8. Validate Student
+    private void validateStudent(Long studentId) {
+
+        InternalStudent student = studentRepository
+                .findById(studentId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Student not found with ID: " + studentId));
+
+        if (!Boolean.TRUE.equals(student.getActive())) {
+            throw new IllegalArgumentException(
+                    "Inactive student cannot have marks entered or updated");
+        }
+    }
+
+    // 9. Validate Assessment Status
     private void validateAssessmentEditable(
             InternalAssessment assessment) {
 
@@ -211,7 +242,7 @@ public class InternalMarkService {
         }
     }
 
-    // 9. Validate Attendance
+    // 10. Validate Attendance
     private void validateAttendance(String attendance) {
 
         if (!"PRESENT".equals(attendance)
@@ -222,7 +253,7 @@ public class InternalMarkService {
         }
     }
 
-    // 10. Validate Marks
+    // 11. Validate Marks
     private void validateMarks(
             BigDecimal marks,
             String attendance,
@@ -248,4 +279,3 @@ public class InternalMarkService {
         }
     }
 }
-
